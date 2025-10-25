@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Assessment AJAX</title>
+</head>
+<body>
+    <h1>Test Assessment AJAX</h1>
+    
+    <button onclick="testDebug()">Test Debug Endpoint</button>
+    <button onclick="testSaveEvaluation()">Test Save Evaluation</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        function testDebug() {
+            fetch('debug_assessment_ajax.php', {
+                method: 'POST',
+                body: new FormData()
+            })
+            .then(response => {
+                console.log('Debug Response status:', response.status);
+                console.log('Debug Response headers:', [...response.headers.entries()]);
+                return response.text();
+            })
+            .then(text => {
+                console.log('Debug Response text:', text);
+                document.getElementById('result').innerHTML = '<pre>' + text + '</pre>';
+                
+                try {
+                    const data = JSON.parse(text);
+                    console.log('Debug Parsed JSON:', data);
+                } catch (e) {
+                    console.error('Debug Failed to parse JSON:', e);
+                }
+            })
+            .catch(error => {
+                console.error('Debug Fetch error:', error);
+                document.getElementById('result').innerHTML = '<p style="color: red;">Error: ' + error + '</p>';
+            });
+        }
+        
+        function testSaveEvaluation() {
+            const formData = new FormData();
+            formData.append('action', 'save_evaluation');
+            formData.append('patient_id', '1');
+            formData.append('evaluation_date', '2023-12-01');
+            formData.append('pain_history', 'Test pain history');
+            formData.append('pain_location', 'Lower back');
+            formData.append('pain_intensity', '7');
+            formData.append('pain_duration', '2 weeks');
+            
+            fetch('assessment_ajax.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+                return response.text();
+            })
+            .then(text => {
+                if (!text) {
+                    console.warn('⚠️ Empty response from server.');
+                }
+                console.log('Response text:', text);
+                document.getElementById('result').innerHTML = '<pre>' + text + '</pre>';
+                
+                try {
+                    const data = JSON.parse(text);
+                    console.log('Parsed JSON:', data);
+                } catch (e) {
+                    console.error('Failed to parse JSON:', e);
+                }
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                document.getElementById('result').innerHTML = '<p style="color: red;">Error: ' + error + '</p>';
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Log files
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+
+# Configuration files (local settings)
+config.local.php
+.env
+
+# Database exports
+*.sql.gz
+*.dump
+
+# Composer dependencies (if using PHP composer)
+vendor/
+
+# Node modules (if using npm)
+node_modules/
+
+# Cache files
+cache/
+*.cache
+
+# Backup files
+*.bak
+*.backup
+
+# Compiled files
+*.min.js
+*.min.css
+
+# Git related
+.git/

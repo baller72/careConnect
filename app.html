@@ -1,0 +1,2872 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Care Connect Physiotherapy - Gestion Clinique</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .file-upload {
+            border: 2px dashed #cbd5e0;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload:hover {
+            border-color: #4299e1;
+            background-color: #f7fafc;
+        }
+
+        .progress-step {
+            transition: all 0.3s ease;
+        }
+
+        .progress-step.active {
+            background-color: #4299e1;
+            color: white;
+        }
+
+        .progress-step.completed {
+            background-color: #48bb78;
+            color: white;
+        }
+
+        .session-card {
+            transition: all 0.3s ease;
+        }
+
+        .session-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+
+<body class="h-full bg-gray-50 font-sans">
+    <div class="flex h-full">
+        <!-- Sidebar -->
+        <div id="sidebar" class="w-64 bg-blue-900 text-white sidebar-transition">
+            <div class="p-6">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-heartbeat text-2xl text-blue-300"></i>
+                    <h1 class="text-xl font-bold">Care Connect</h1>
+                </div>
+                <p class="text-blue-200 text-sm mt-1">Physiothérapie</p>
+            </div>
+
+            <nav class="mt-8">
+                <a href="#" onclick="showSection('dashboard')"
+                    class="flex items-center px-6 py-3 text-blue-100 hover:bg-blue-800 transition-colors">
+                    <i class="fas fa-tachometer-alt mr-3"></i>
+                    Tableau de bord
+                </a>
+                <a href="#" onclick="showSection('patients')"
+                    class="flex items-center px-6 py-3 text-blue-100 hover:bg-blue-800 transition-colors">
+                    <i class="fas fa-users mr-3"></i>
+                    Patients
+                </a>
+                <a href="#" onclick="showSection('appointments')"
+                    class="flex items-center px-6 py-3 text-blue-100 hover:bg-blue-800 transition-colors">
+                    <i class="fas fa-calendar-alt mr-3"></i>
+                    Rendez-vous
+                </a>
+                <div class="px-6 py-3">
+                    <div class="flex items-center justify-between cursor-pointer" onclick="toggleTreatmentMenu()">
+                        <div class="flex items-center">
+                            <i class="fas fa-stethoscope mr-3"></i>
+                            Traitements
+                        </div>
+                        <i id="treatmentArrow" class="fas fa-chevron-down transition-transform"></i>
+                    </div>
+                    <div id="treatmentSubmenu" class="ml-6 mt-2 space-y-1 hidden">
+                        <a href="#" onclick="showSection('evaluation')"
+                            class="block py-2 text-blue-200 hover:text-white transition-colors">
+                            <i class="fas fa-clipboard-check mr-2"></i>
+                            Évaluation Clinique
+                        </a>
+                        <a href="#" onclick="showSection('sessions')"
+                            class="block py-2 text-blue-200 hover:text-white transition-colors">
+                            <i class="fas fa-dumbbell mr-2"></i>
+                            Séances
+                        </a>
+                        <a href="#" onclick="showSection('followup')"
+                            class="block py-2 text-blue-200 hover:text-white transition-colors">
+                            <i class="fas fa-chart-line mr-2"></i>
+                            Suivi / Progression
+                        </a>
+                    </div>
+                </div>
+                <a href="#" onclick="showSection('billing')"
+                    class="flex items-center px-6 py-3 text-blue-100 hover:bg-blue-800 transition-colors">
+                    <i class="fas fa-file-invoice-dollar mr-3"></i>
+                    Facturation
+                </a>
+                <a href="#" onclick="showSection('reports')"
+                    class="flex items-center px-6 py-3 text-blue-100 hover:bg-blue-800 transition-colors">
+                    <i class="fas fa-chart-bar mr-3"></i>
+                    Rapports
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b border-gray-200">
+                <div class="flex items-center justify-between px-6 py-4">
+                    <div class="flex items-center space-x-4">
+                        <button onclick="toggleSidebar()" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <h2 id="pageTitle" class="text-xl font-semibold text-gray-800">Tableau de bord</h2>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm text-gray-600">Dr. Marie Dubois</span>
+                        <div
+                            class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
+                            MD
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <main class="flex-1 overflow-y-auto p-6">
+                <!-- Dashboard Section -->
+                <div id="dashboard-section" class="fade-in">
+                    <!-- Contenu du tableau de bord existant -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                                    <i class="fas fa-users text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Patients Actifs</p>
+                                    <p class="text-2xl font-semibold text-gray-900">127</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-green-100 text-green-600">
+                                    <i class="fas fa-calendar-check text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">RDV Aujourd'hui</p>
+                                    <p class="text-2xl font-semibold text-gray-900">12</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
+                                    <i class="fas fa-stethoscope text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Traitements en cours</p>
+                                    <p class="text-2xl font-semibold text-gray-900">89</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                                    <i class="fas fa-chart-line text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Taux de réussite</p>
+                                    <p class="text-2xl font-semibold text-gray-900">94%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-lg shadow">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-medium text-gray-900">Prochains Rendez-vous</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-4">
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Jean Martin</p>
+                                            <p class="text-sm text-gray-600">Rhumatologie - Suivi</p>
+                                        </div>
+                                        <span class="text-sm font-medium text-blue-600">09:00</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Sophie Leroy</p>
+                                            <p class="text-sm text-gray-600">Neuro Adulte - Évaluation</p>
+                                        </div>
+                                        <span class="text-sm font-medium text-blue-600">10:30</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Pierre Dubois</p>
+                                            <p class="text-sm text-gray-600">Cardio-Respiratoire - Séance</p>
+                                        </div>
+                                        <span class="text-sm font-medium text-blue-600">14:00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg shadow">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-medium text-gray-900">Activité Récente</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-4">
+                                    <div class="flex items-start space-x-3">
+                                        <div class="w-2 h-2 bg-green-400 rounded-full mt-2"></div>
+                                        <div>
+                                            <p class="text-sm text-gray-900">Bilan final complété pour Marie Rousseau
+                                            </p>
+                                            <p class="text-xs text-gray-500">Il y a 2 heures</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start space-x-3">
+                                        <div class="w-2 h-2 bg-blue-400 rounded-full mt-2"></div>
+                                        <div>
+                                            <p class="text-sm text-gray-900">Nouvelle évaluation clinique créée</p>
+                                            <p class="text-xs text-gray-500">Il y a 4 heures</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start space-x-3">
+                                        <div class="w-2 h-2 bg-yellow-400 rounded-full mt-2"></div>
+                                        <div>
+                                            <p class="text-sm text-gray-900">Rapport mensuel généré</p>
+                                            <p class="text-xs text-gray-500">Hier</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evaluation Section -->
+                <div id="evaluation-section" class="hidden fade-in">
+                    <!-- Section d'évaluation existante -->
+                </div>
+
+                <!-- Diagnostic Section -->
+                <div id="diagnostic-section" class="hidden fade-in">
+                    <!-- Section diagnostic existante -->
+                </div>
+
+                <!-- CAT Section -->
+                <div id="cat-section" class="hidden fade-in">
+                    <!-- Section CAT existante -->
+                </div>
+
+                <!-- Final Assessment Section -->
+                <div id="final-assessment-section" class="hidden fade-in">
+                    <!-- Section bilan final existante -->
+                </div>
+
+                <!-- Sessions Section -->
+                <div id="sessions-section" class="hidden fade-in">
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-2xl font-bold text-gray-800">Gestion des Séances</h2>
+                            <button onclick="openSessionModal()"
+                                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center">
+                                <i class="fas fa-plus mr-2"></i>
+                                Nouvelle Séance
+                            </button>
+                        </div>
+                        <p class="text-gray-600 mt-2">Planifiez et gérez les séances de traitement pour vos patients</p>
+                    </div>
+
+                    <!-- Filtres -->
+                    <div class="bg-white rounded-lg shadow mb-6 p-4">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Patient</label>
+                                <select id="patientFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Tous les patients</option>
+                                    <option value="jean-martin">Jean Martin</option>
+                                    <option value="sophie-leroy">Sophie Leroy</option>
+                                    <option value="pierre-dubois">Pierre Dubois</option>
+                                    <option value="marie-rousseau">Marie Rousseau</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Statut</label>
+                                <select id="statusFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Tous les statuts</option>
+                                    <option value="planned">Planifiée</option>
+                                    <option value="completed">Terminée</option>
+                                    <option value="cancelled">Annulée</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date de début</label>
+                                <input type="date" id="startDateFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date de fin</label>
+                                <input type="date" id="endDateFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                        <div class="flex justify-end mt-4">
+                            <button onclick="applySessionFilters()"
+                                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors mr-2">
+                                Appliquer
+                            </button>
+                            <button onclick="resetSessionFilters()"
+                                class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors">
+                                Réinitialiser
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Liste des séances -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <!-- Carte séance 1 -->
+                        <div class="session-card bg-white rounded-lg shadow overflow-hidden">
+                            <div class="p-4 border-b border-gray-200">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-semibold text-gray-900">Séance #24</h3>
+                                        <p class="text-sm text-gray-600">Jean Martin</p>
+                                    </div>
+                                    <span
+                                        class="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">Terminée</span>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <div class="flex items-center text-sm text-gray-600 mb-2">
+                                    <i class="fas fa-calendar-alt mr-2"></i>
+                                    <span>15 Nov 2023, 10:00-11:00</span>
+                                </div>
+                                <div class="flex items-center text-sm text-gray-600 mb-2">
+                                    <i class="fas fa-stethoscope mr-2"></i>
+                                    <span>Rhumatologie</span>
+                                </div>
+                                <div class="text-sm text-gray-700 mb-3">
+                                    <p class="font-medium">Objectif:</p>
+                                    <p class="text-sm">Amélioration mobilité épaule droite</p>
+                                </div>
+                                <div class="text-sm text-gray-700 mb-4">
+                                    <p class="font-medium">Traitements appliqués:</p>
+                                    <ul class="list-disc pl-5 text-sm">
+                                        <li>Massage profond</li>
+                                        <li>Étirements actifs</li>
+                                        <li>Renforcement musculaire</li>
+                                    </ul>
+                                </div>
+                                <div class="flex justify-between">
+                                    <button onclick="viewSessionDetails(1)"
+                                        class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                        Détails
+                                    </button>
+                                    <button onclick="editSession(1)"
+                                        class="text-gray-600 hover:text-gray-800 text-sm font-medium">
+                                        Modifier
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Carte séance 2 -->
+                        <div class="session-card bg-white rounded-lg shadow overflow-hidden">
+                            <div class="p-4 border-b border-gray-200">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-semibold text-gray-900">Séance #12</h3>
+                                        <p class="text-sm text-gray-600">Sophie Leroy</p>
+                                    </div>
+                                    <span
+                                        class="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded-full">Planifiée</span>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <div class="flex items-center text-sm text-gray-600 mb-2">
+                                    <i class="fas fa-calendar-alt mr-2"></i>
+                                    <span>18 Nov 2023, 14:30-15:30</span>
+                                </div>
+                                <div class="flex items-center text-sm text-gray-600 mb-2">
+                                    <i class="fas fa-stethoscope mr-2"></i>
+                                    <span>Neuro Adulte</span>
+                                </div>
+                                <div class="text-sm text-gray-700 mb-3">
+                                    <p class="font-medium">Objectif:</p>
+                                    <p class="text-sm">Récupération motricité jambe gauche</p>
+                                </div>
+                                <div class="text-sm text-gray-700 mb-4">
+                                    <p class="font-medium">Traitements prévus:</p>
+                                    <ul class="list-disc pl-5 text-sm">
+                                        <li>Électrothérapie</li>
+                                        <li>Exercices d'équilibre</li>
+                                        <li>Marche assistée</li>
+                                    </ul>
+                                </div>
+                                <div class="flex justify-between">
+                                    <button onclick="viewSessionDetails(2)"
+                                        class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                        Détails
+                                    </button>
+                                    <button onclick="editSession(2)"
+                                        class="text-gray-600 hover:text-gray-800 text-sm font-medium">
+                                        Modifier
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Carte séance 3 -->
+                        <div class="session-card bg-white rounded-lg shadow overflow-hidden">
+                            <div class="p-4 border-b border-gray-200">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-semibold text-gray-900">Séance #8</h3>
+                                        <p class="text-sm text-gray-600">Pierre Dubois</p>
+                                    </div>
+                                    <span
+                                        class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">En
+                                        cours</span>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <div class="flex items-center text-sm text-gray-600 mb-2">
+                                    <i class="fas fa-calendar-alt mr-2"></i>
+                                    <span>16 Nov 2023, 09:00-10:00</span>
+                                </div>
+                                <div class="flex items-center text-sm text-gray-600 mb-2">
+                                    <i class="fas fa-stethoscope mr-2"></i>
+                                    <span>Cardio-Respiratoire</span>
+                                </div>
+                                <div class="text-sm text-gray-700 mb-3">
+                                    <p class="font-medium">Objectif:</p>
+                                    <p class="text-sm">Amélioration capacité respiratoire</p>
+                                </div>
+                                <div class="text-sm text-gray-700 mb-4">
+                                    <p class="font-medium">Traitements en cours:</p>
+                                    <ul class="list-disc pl-5 text-sm">
+                                        <li>Exercices respiratoires</li>
+                                        <li>Drainage postural</li>
+                                        <li>Vélos d'appartement</li>
+                                    </ul>
+                                </div>
+                                <div class="flex justify-between">
+                                    <button onclick="viewSessionDetails(3)"
+                                        class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                        Détails
+                                    </button>
+                                    <button onclick="editSession(3)"
+                                        class="text-gray-600 hover:text-gray-800 text-sm font-medium">
+                                        Modifier
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistiques des séances -->
+                    <div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                                    <i class="fas fa-calendar-check text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Séances cette semaine</p>
+                                    <p class="text-2xl font-semibold text-gray-900">18</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-green-100 text-green-600">
+                                    <i class="fas fa-check-circle text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Séances terminées</p>
+                                    <p class="text-2xl font-semibold text-gray-900">142</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
+                                    <i class="fas fa-clock text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Séances à venir</p>
+                                    <p class="text-2xl font-semibold text-gray-900">24</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-red-100 text-red-600">
+                                    <i class="fas fa-times-circle text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Séances annulées</p>
+                                    <p class="text-2xl font-semibold text-gray-900">5</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Follow-up Section -->
+                <div id="followup-section" class="hidden fade-in">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Suivi et Progression des Patients</h2>
+                        <p class="text-gray-600 mt-2">Visualisez et analysez la progression de vos patients au fil du
+                            temps</p>
+                    </div>
+
+                    <!-- Sélecteur de patient -->
+                    <div class="bg-white rounded-lg shadow mb-6 p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Sélectionner un
+                                    patient</label>
+                                <select id="patientSelect" onchange="updatePatientCharts()"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="jean-martin">Jean Martin</option>
+                                    <option value="sophie-leroy">Sophie Leroy</option>
+                                    <option value="pierre-dubois">Pierre Dubois</option>
+                                    <option value="marie-rousseau">Marie Rousseau</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Période</label>
+                                <select id="periodSelect" onchange="updatePatientCharts()"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="1">1 mois</option>
+                                    <option value="3" selected>3 mois</option>
+                                    <option value="6">6 mois</option>
+                                    <option value="12">1 an</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Indicateur</label>
+                                <select id="indicatorSelect" onchange="updatePatientCharts()"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="pain">Douleur</option>
+                                    <option value="mobility">Mobilité</option>
+                                    <option value="function">Fonction</option>
+                                    <option value="strength">Force</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Graphiques de progression -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Évolution de la douleur (EVA)</h3>
+                            <div class="h-64">
+                                <canvas id="painChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Évolution de la mobilité</h3>
+                            <div class="h-64">
+                                <canvas id="mobilityChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Progression fonctionnelle</h3>
+                            <div class="h-64">
+                                <canvas id="functionChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Force musculaire</h3>
+                            <div class="h-64">
+                                <canvas id="strengthChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tableau de progression -->
+                    <div class="bg-white rounded-lg shadow">
+                        <div class="p-6 border-b border-gray-200">
+                            <h3 class="text-lg font-medium text-gray-900">Détails des mesures</h3>
+                        </div>
+                        <div class="p-6">
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead>
+                                        <tr>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Date</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Douleur (0-10)</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Mobilité (%)</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Fonction (%)</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Force (%)</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Commentaire</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">15/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">4</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">75%</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">70%</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">65%</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Amélioration
+                                                notable de la mobilité</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">08/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">5</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">65%</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">60%</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">55%</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Premiers
+                                                signes d'amélioration</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">01/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">7</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">50%</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">45%</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">40%</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Début du
+                                                traitement</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="mt-6 flex justify-end space-x-4">
+                        <button onclick="exportProgressReport()"
+                            class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-file-pdf mr-2"></i>
+                            Exporter le rapport de progression
+                        </button>
+                        <button onclick="addProgressMeasurement()"
+                            class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-plus mr-2"></i>
+                            Ajouter une mesure
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Billing Section -->
+                <div id="billing-section" class="hidden fade-in">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Gestion de la Facturation</h2>
+                        <p class="text-gray-600 mt-2">Gérez les factures, les paiements et la comptabilité</p>
+                    </div>
+
+                    <!-- Statistiques de facturation -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                                    <i class="fas fa-file-invoice-dollar text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Factures ce mois</p>
+                                    <p class="text-2xl font-semibold text-gray-900">42</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-green-100 text-green-600">
+                                    <i class="fas fa-check-circle text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Factures payées</p>
+                                    <p class="text-2xl font-semibold text-gray-900">38</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
+                                    <i class="fas fa-clock text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">En attente</p>
+                                    <p class="text-2xl font-semibold text-gray-900">4</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-red-100 text-red-600">
+                                    <i class="fas fa-exclamation-circle text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">En retard</p>
+                                    <p class="text-2xl font-semibold text-gray-900">2</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filtres de facturation -->
+                    <div class="bg-white rounded-lg shadow mb-6 p-4">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Statut</label>
+                                <select id="billingStatusFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Tous les statuts</option>
+                                    <option value="paid">Payée</option>
+                                    <option value="pending">En attente</option>
+                                    <option value="overdue">En retard</option>
+                                    <option value="draft">Brouillon</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date de début</label>
+                                <input type="date" id="billingStartDateFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date de fin</label>
+                                <input type="date" id="billingEndDateFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Patient</label>
+                                <select id="billingPatientFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Tous les patients</option>
+                                    <option value="jean-martin">Jean Martin</option>
+                                    <option value="sophie-leroy">Sophie Leroy</option>
+                                    <option value="pierre-dubois">Pierre Dubois</option>
+                                    <option value="marie-rousseau">Marie Rousseau</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex justify-end mt-4">
+                            <button onclick="applyBillingFilters()"
+                                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors mr-2">
+                                Appliquer
+                            </button>
+                            <button onclick="resetBillingFilters()"
+                                class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors">
+                                Réinitialiser
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tableau des factures -->
+                    <div class="bg-white rounded-lg shadow">
+                        <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                            <h3 class="text-lg font-medium text-gray-900">Factures</h3>
+                            <button onclick="createNewInvoice()"
+                                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center">
+                                <i class="fas fa-plus mr-2"></i>
+                                Nouvelle facture
+                            </button>
+                        </div>
+                        <div class="p-6">
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead>
+                                        <tr>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                N° Facture</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Patient</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Date</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Montant</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Statut</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                                FC-2023-001</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Jean Martin
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">15/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">85,00 €</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">Payée</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button onclick="viewInvoice(1)"
+                                                    class="text-blue-600 hover:text-blue-900 mr-3">Voir</button>
+                                                <button onclick="editInvoice(1)"
+                                                    class="text-gray-600 hover:text-gray-900 mr-3">Modifier</button>
+                                                <button onclick="downloadInvoice(1)"
+                                                    class="text-purple-600 hover:text-purple-900">PDF</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                                FC-2023-002</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Sophie Leroy
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">14/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">120,00 €</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">En
+                                                    attente</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button onclick="viewInvoice(2)"
+                                                    class="text-blue-600 hover:text-blue-900 mr-3">Voir</button>
+                                                <button onclick="editInvoice(2)"
+                                                    class="text-gray-600 hover:text-gray-900 mr-3">Modifier</button>
+                                                <button onclick="downloadInvoice(2)"
+                                                    class="text-purple-600 hover:text-purple-900">PDF</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                                FC-2023-003</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Pierre Dubois
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">10/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">95,00 €</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-red-100 text-red-800 text-xs font-medium rounded-full">En
+                                                    retard</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button onclick="viewInvoice(3)"
+                                                    class="text-blue-600 hover:text-blue-900 mr-3">Voir</button>
+                                                <button onclick="editInvoice(3)"
+                                                    class="text-gray-600 hover:text-gray-900 mr-3">Modifier</button>
+                                                <button onclick="downloadInvoice(3)"
+                                                    class="text-purple-600 hover:text-purple-900">PDF</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Graphique des revenus -->
+                    <div class="mt-6 bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Revenus mensuels</h3>
+                        <div class="h-64">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reports Section -->
+                <div id="reports-section" class="hidden fade-in">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Rapports et Analyses</h2>
+                        <p class="text-gray-600 mt-2">Générez des rapports détaillés sur l'activité de votre cabinet</p>
+                    </div>
+
+                    <!-- Types de rapports -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                        <div class="bg-white rounded-lg shadow p-6 text-center cursor-pointer hover:bg-blue-50 transition-colors"
+                            onclick="generateReport('activity')">
+                            <div class="p-3 rounded-full bg-blue-100 text-blue-600 inline-flex">
+                                <i class="fas fa-chart-bar text-xl"></i>
+                            </div>
+                            <h3 class="mt-4 text-lg font-medium text-gray-900">Rapport d'activité</h3>
+                            <p class="mt-2 text-sm text-gray-600">Activité mensuelle du cabinet</p>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6 text-center cursor-pointer hover:bg-green-50 transition-colors"
+                            onclick="generateReport('financial')">
+                            <div class="p-3 rounded-full bg-green-100 text-green-600 inline-flex">
+                                <i class="fas fa-money-bill-wave text-xl"></i>
+                            </div>
+                            <h3 class="mt-4 text-lg font-medium text-gray-900">Rapport financier</h3>
+                            <p class="mt-2 text-sm text-gray-600">Revenus et facturation</p>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6 text-center cursor-pointer hover:bg-purple-50 transition-colors"
+                            onclick="generateReport('patient')">
+                            <div class="p-3 rounded-full bg-purple-100 text-purple-600 inline-flex">
+                                <i class="fas fa-user-injured text-xl"></i>
+                            </div>
+                            <h3 class="mt-4 text-lg font-medium text-gray-900">Rapport patients</h3>
+                            <p class="mt-2 text-sm text-gray-600">Statistiques par patient</p>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6 text-center cursor-pointer hover:bg-yellow-50 transition-colors"
+                            onclick="generateReport('treatment')">
+                            <div class="p-3 rounded-full bg-yellow-100 text-yellow-600 inline-flex">
+                                <i class="fas fa-stethoscope text-xl"></i>
+                            </div>
+                            <h3 class="mt-4 text-lg font-medium text-gray-900">Rapport traitements</h3>
+                            <p class="mt-2 text-sm text-gray-600">Efficacité des traitements</p>
+                        </div>
+                    </div>
+
+                    <!-- Paramètres du rapport -->
+                    <div class="bg-white rounded-lg shadow mb-6 p-6">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Paramètres du rapport</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Type de rapport</label>
+                                <select id="reportType"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="activity">Rapport d'activité</option>
+                                    <option value="financial">Rapport financier</option>
+                                    <option value="patient">Rapport patients</option>
+                                    <option value="treatment">Rapport traitements</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Période</label>
+                                <select id="reportPeriod"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="week">Cette semaine</option>
+                                    <option value="month" selected>Ce mois</option>
+                                    <option value="quarter">Ce trimestre</option>
+                                    <option value="year">Cette année</option>
+                                    <option value="custom">Personnalisée</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Format</label>
+                                <select id="reportFormat"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="pdf">PDF</option>
+                                    <option value="excel">Excel</option>
+                                    <option value="html">HTML</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="customDateRange" class="mt-4 hidden">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Date de début</label>
+                                    <input type="date" id="reportStartDate"
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Date de fin</label>
+                                    <input type="date" id="reportEndDate"
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-6 flex justify-end">
+                            <button onclick="generateSelectedReport()"
+                                class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center">
+                                <i class="fas fa-chart-bar mr-2"></i>
+                                Générer le rapport
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Aperçu des statistiques -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Activité du cabinet</h3>
+                            <div class="h-64">
+                                <canvas id="activityChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Répartition des spécialités</h3>
+                            <div class="h-64">
+                                <canvas id="specialtyChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tableau des indicateurs clés -->
+                    <div class="bg-white rounded-lg shadow">
+                        <div class="p-6 border-b border-gray-200">
+                            <h3 class="text-lg font-medium text-gray-900">Indicateurs Clés de Performance</h3>
+                        </div>
+                        <div class="p-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                <div class="text-center">
+                                    <p class="text-3xl font-bold text-blue-600">94%</p>
+                                    <p class="text-sm text-gray-600 mt-1">Taux de réussite</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-3xl font-bold text-green-600">87%</p>
+                                    <p class="text-sm text-gray-600 mt-1">Satisfaction patients</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-3xl font-bold text-purple-600">12.4</p>
+                                    <p class="text-sm text-gray-600 mt-1">Séances/mois/patient</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-3xl font-bold text-yellow-600">2.3</p>
+                                    <p class="text-sm text-gray-600 mt-1">Mois/traitement moyen</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Historique des rapports -->
+                    <div class="mt-6 bg-white rounded-lg shadow">
+                        <div class="p-6 border-b border-gray-200">
+                            <h3 class="text-lg font-medium text-gray-900">Rapports générés récemment</h3>
+                        </div>
+                        <div class="p-6">
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead>
+                                        <tr>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Nom du rapport</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Type</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Date de génération</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Période</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                                Rapport d'activité Novembre 2023</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Activité</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">01/12/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Novembre 2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button onclick="downloadReport(1)"
+                                                    class="text-blue-600 hover:text-blue-900 mr-3">Télécharger</button>
+                                                <button onclick="viewReport(1)"
+                                                    class="text-gray-600 hover:text-gray-900">Voir</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                                Rapport financier T4 2023</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Financier</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">15/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                                Octobre-Décembre 2023</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button onclick="downloadReport(2)"
+                                                    class="text-blue-600 hover:text-blue-900 mr-3">Télécharger</button>
+                                                <button onclick="viewReport(2)"
+                                                    class="text-gray-600 hover:text-gray-900">Voir</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                                Analyse patients chroniques</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Patients</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">05/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                                Janvier-Octobre 2023</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button onclick="downloadReport(3)"
+                                                    class="text-blue-600 hover:text-blue-900 mr-3">Télécharger</button>
+                                                <button onclick="viewReport(3)"
+                                                    class="text-gray-600 hover:text-gray-900">Voir</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Appointments Section -->
+                <div id="appointments-section" class="hidden fade-in">
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-2xl font-bold text-gray-800">Gestion des Rendez-vous</h2>
+                            <button onclick="openAppointmentModal()"
+                                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center">
+                                <i class="fas fa-plus mr-2"></i>
+                                Nouveau RDV
+                            </button>
+                        </div>
+                        <p class="text-gray-600 mt-2">Planifiez et gérez les rendez-vous de vos patients</p>
+                    </div>
+
+                    <!-- Statistiques rapides -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                                    <i class="fas fa-calendar-day text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">RDV Aujourd'hui</p>
+                                    <p class="text-2xl font-semibold text-gray-900">8</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-green-100 text-green-600">
+                                    <i class="fas fa-calendar-week text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Cette semaine</p>
+                                    <p class="text-2xl font-semibold text-gray-900">24</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
+                                    <i class="fas fa-user-clock text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">En attente</p>
+                                    <p class="text-2xl font-semibold text-gray-900">5</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-red-100 text-red-600">
+                                    <i class="fas fa-times-circle text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Annulés</p>
+                                    <p class="text-2xl font-semibold text-gray-900">3</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filtres et vue calendrier/semaine -->
+                    <div class="bg-white rounded-lg shadow mb-6">
+                        <div class="p-4 border-b border-gray-200">
+                            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                                <!-- Navigation calendrier -->
+                                <div class="flex items-center space-x-4 mb-4 md:mb-0">
+                                    <button class="p-2 rounded-lg border border-gray-300 hover:bg-gray-50">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <h3 class="text-lg font-semibold text-gray-800">Semaine du 13 Nov 2023</h3>
+                                    <button class="p-2 rounded-lg border border-gray-300 hover:bg-gray-50">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                    <button class="p-2 rounded-lg border border-gray-300 hover:bg-gray-50">
+                                        <i class="fas fa-calendar-alt mr-2"></i>
+                                        Aujourd'hui
+                                    </button>
+                                </div>
+
+                                <!-- Vue et filtres -->
+                                <div class="flex items-center space-x-4">
+                                    <select
+                                        class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option>Vue Semaine</option>
+                                        <option>Vue Jour</option>
+                                        <option>Vue Mois</option>
+                                        <option>Vue Liste</option>
+                                    </select>
+
+                                    <select id="appointmentStatusFilter"
+                                        class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option value="">Tous les statuts</option>
+                                        <option value="confirmed">Confirmé</option>
+                                        <option value="pending">En attente</option>
+                                        <option value="cancelled">Annulé</option>
+                                        <option value="completed">Terminé</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- En-têtes des jours -->
+                        <div class="p-4 border-b border-gray-200">
+                            <div class="grid grid-cols-7 gap-2 text-center">
+                                <div class="p-2">
+                                    <div class="text-sm font-medium text-gray-500">Lun 13</div>
+                                </div>
+                                <div class="p-2">
+                                    <div class="text-sm font-medium text-gray-500">Mar 14</div>
+                                </div>
+                                <div class="p-2">
+                                    <div class="text-sm font-medium text-gray-500">Mer 15</div>
+                                </div>
+                                <div class="p-2">
+                                    <div class="text-sm font-medium text-gray-500">Jeu 16</div>
+                                </div>
+                                <div class="p-2 bg-blue-50 rounded-lg">
+                                    <div class="text-sm font-medium text-blue-600">Ven 17</div>
+                                    <div class="text-xs text-blue-500">Aujourd'hui</div>
+                                </div>
+                                <div class="p-2">
+                                    <div class="text-sm font-medium text-gray-500">Sam 18</div>
+                                </div>
+                                <div class="p-2">
+                                    <div class="text-sm font-medium text-gray-500">Dim 19</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Grille des créneaux horaires -->
+                        <div class="p-4">
+                            <div class="grid grid-cols-7 gap-2">
+                                <!-- Lundi -->
+                                <div class="min-h-32 space-y-2">
+                                    <div class="bg-green-100 border border-green-200 rounded-lg p-3 cursor-pointer hover:bg-green-200 transition-colors"
+                                        onclick="viewAppointment(1)">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-xs font-medium text-green-800">09:00</span>
+                                            <span
+                                                class="px-1 py-0.5 bg-green-500 text-white text-xs rounded">Confirmé</span>
+                                        </div>
+                                        <p class="text-sm font-medium text-green-900 mt-1">Jean Martin</p>
+                                        <p class="text-xs text-green-700">Rhumatologie</p>
+                                    </div>
+                                </div>
+
+                                <!-- Mardi -->
+                                <div class="min-h-32 space-y-2">
+                                    <div class="bg-blue-100 border border-blue-200 rounded-lg p-3 cursor-pointer hover:bg-blue-200 transition-colors"
+                                        onclick="viewAppointment(2)">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-xs font-medium text-blue-800">10:30</span>
+                                            <span
+                                                class="px-1 py-0.5 bg-blue-500 text-white text-xs rounded">Confirmé</span>
+                                        </div>
+                                        <p class="text-sm font-medium text-blue-900 mt-1">Sophie Leroy</p>
+                                        <p class="text-xs text-blue-700">Neuro Adulte</p>
+                                    </div>
+                                </div>
+
+                                <!-- Mercredi -->
+                                <div class="min-h-32 space-y-2">
+                                    <div class="bg-yellow-100 border border-yellow-200 rounded-lg p-3 cursor-pointer hover:bg-yellow-200 transition-colors"
+                                        onclick="viewAppointment(3)">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-xs font-medium text-yellow-800">14:00</span>
+                                            <span class="px-1 py-0.5 bg-yellow-500 text-white text-xs rounded">En
+                                                attente</span>
+                                        </div>
+                                        <p class="text-sm font-medium text-yellow-900 mt-1">Pierre Dubois</p>
+                                        <p class="text-xs text-yellow-700">Cardio-Respiratoire</p>
+                                    </div>
+                                </div>
+
+                                <!-- Jeudi -->
+                                <div class="min-h-32 space-y-2">
+                                    <div class="bg-purple-100 border border-purple-200 rounded-lg p-3 cursor-pointer hover:bg-purple-200 transition-colors"
+                                        onclick="viewAppointment(4)">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-xs font-medium text-purple-800">11:15</span>
+                                            <span
+                                                class="px-1 py-0.5 bg-purple-500 text-white text-xs rounded">Confirmé</span>
+                                        </div>
+                                        <p class="text-sm font-medium text-purple-900 mt-1">Marie Rousseau</p>
+                                        <p class="text-xs text-purple-700">Périnéale</p>
+                                    </div>
+                                </div>
+
+                                <!-- Vendredi (Aujourd'hui) -->
+                                <div class="min-h-32 space-y-2">
+                                    <div class="bg-green-100 border border-green-200 rounded-lg p-3 cursor-pointer hover:bg-green-200 transition-colors"
+                                        onclick="viewAppointment(5)">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-xs font-medium text-green-800">09:00</span>
+                                            <span
+                                                class="px-1 py-0.5 bg-green-500 text-white text-xs rounded">Confirmé</span>
+                                        </div>
+                                        <p class="text-sm font-medium text-green-900 mt-1">Thomas Moreau</p>
+                                        <p class="text-xs text-green-700">Rhumatologie</p>
+                                    </div>
+
+                                    <div class="bg-blue-100 border border-blue-200 rounded-lg p-3 cursor-pointer hover:bg-blue-200 transition-colors"
+                                        onclick="viewAppointment(6)">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-xs font-medium text-blue-800">10:30</span>
+                                            <span
+                                                class="px-1 py-0.5 bg-blue-500 text-white text-xs rounded">Confirmé</span>
+                                        </div>
+                                        <p class="text-sm font-medium text-blue-900 mt-1">Claire Dupont</p>
+                                        <p class="text-xs text-blue-700">Neuro Adulte</p>
+                                    </div>
+
+                                    <div class="bg-red-100 border border-red-200 rounded-lg p-3 cursor-pointer hover:bg-red-200 transition-colors"
+                                        onclick="viewAppointment(7)">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-xs font-medium text-red-800">14:00</span>
+                                            <span
+                                                class="px-1 py-0.5 bg-red-500 text-white text-xs rounded">Annulé</span>
+                                        </div>
+                                        <p class="text-sm font-medium text-red-900 mt-1">Luc Bernard</p>
+                                        <p class="text-xs text-red-700">Cardio-Respiratoire</p>
+                                    </div>
+                                </div>
+
+                                <!-- Samedi -->
+                                <div class="min-h-32 space-y-2">
+                                    <div class="bg-yellow-100 border border-yellow-200 rounded-lg p-3 cursor-pointer hover:bg-yellow-200 transition-colors"
+                                        onclick="viewAppointment(8)">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-xs font-medium text-yellow-800">09:30</span>
+                                            <span class="px-1 py-0.5 bg-yellow-500 text-white text-xs rounded">En
+                                                attente</span>
+                                        </div>
+                                        <p class="text-sm font-medium text-yellow-900 mt-1">Émilie Petit</p>
+                                        <p class="text-xs text-yellow-700">Périnéale</p>
+                                    </div>
+                                </div>
+
+                                <!-- Dimanche -->
+                                <div class="min-h-32">
+                                    <div class="text-center text-gray-400 text-sm py-8">
+                                        <i class="fas fa-times-circle text-lg mb-2"></i>
+                                        <p>Fermé</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Liste des rendez-vous à venir -->
+                    <div class="bg-white rounded-lg shadow">
+                        <div class="p-6 border-b border-gray-200">
+                            <h3 class="text-lg font-medium text-gray-900">Rendez-vous à venir</h3>
+                        </div>
+                        <div class="p-6">
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead>
+                                        <tr>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Patient</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Date & Heure</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Type</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Durée</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Statut</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr class="hover:bg-gray-50 transition-colors">
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div
+                                                        class="flex-shrink-0 h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 text-sm font-medium">
+                                                        TM
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-gray-900">Thomas Moreau
+                                                        </div>
+                                                        <div class="text-sm text-gray-500">Rhumatologie</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-gray-900">Ven 17 Nov, 09:00</div>
+                                                <div class="text-sm text-gray-500">Dans 2 heures</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Consultation
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">45 min</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">Confirmé</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <div class="flex space-x-2">
+                                                    <button onclick="confirmAppointment(1)"
+                                                        class="text-green-600 hover:text-green-900" title="Confirmer">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                    <button onclick="editAppointment(1)"
+                                                        class="text-blue-600 hover:text-blue-900" title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button onclick="cancelAppointment(1)"
+                                                        class="text-red-600 hover:text-red-900" title="Annuler">
+                                                        <i class="fas fa-times"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50 transition-colors">
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div
+                                                        class="flex-shrink-0 h-8 w-8 bg-green-100 rounded-full flex items-center justify-center text-green-600 text-sm font-medium">
+                                                        CD
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-gray-900">Claire Dupont
+                                                        </div>
+                                                        <div class="text-sm text-gray-500">Neuro Adulte</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-gray-900">Ven 17 Nov, 10:30</div>
+                                                <div class="text-sm text-gray-500">Dans 3 heures</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Séance</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">60 min</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">Confirmé</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <div class="flex space-x-2">
+                                                    <button onclick="confirmAppointment(2)"
+                                                        class="text-green-600 hover:text-green-900" title="Confirmer">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                    <button onclick="editAppointment(2)"
+                                                        class="text-blue-600 hover:text-blue-900" title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button onclick="cancelAppointment(2)"
+                                                        class="text-red-600 hover:text-red-900" title="Annuler">
+                                                        <i class="fas fa-times"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50 transition-colors">
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div
+                                                        class="flex-shrink-0 h-8 w-8 bg-yellow-100 rounded-full flex items-center justify-center text-yellow-600 text-sm font-medium">
+                                                        EP
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-gray-900">Émilie Petit
+                                                        </div>
+                                                        <div class="text-sm text-gray-500">Périnéale</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-gray-900">Sam 18 Nov, 09:30</div>
+                                                <div class="text-sm text-gray-500">Demain</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Évaluation
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">90 min</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">En
+                                                    attente</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <div class="flex space-x-2">
+                                                    <button onclick="confirmAppointment(3)"
+                                                        class="text-green-600 hover:text-green-900" title="Confirmer">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                    <button onclick="editAppointment(3)"
+                                                        class="text-blue-600 hover:text-blue-900" title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button onclick="cancelAppointment(3)"
+                                                        class="text-red-600 hover:text-red-900" title="Annuler">
+                                                        <i class="fas fa-times"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rappels et notifications -->
+                    <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-lg shadow">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-medium text-gray-900">Rappels à envoyer</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-4">
+                                    <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Rappel SMS</p>
+                                            <p class="text-sm text-gray-600">Thomas Moreau - Ven 17 Nov, 09:00</p>
+                                        </div>
+                                        <button onclick="sendReminder(1)"
+                                            class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
+                                            Envoyer
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Rappel Email</p>
+                                            <p class="text-sm text-gray-600">Claire Dupont - Ven 17 Nov, 10:30</p>
+                                        </div>
+                                        <button onclick="sendReminder(2)"
+                                            class="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700">
+                                            Envoyer
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Confirmation requise</p>
+                                            <p class="text-sm text-gray-600">Émilie Petit - Sam 18 Nov, 09:30</p>
+                                        </div>
+                                        <button onclick="sendReminder(3)"
+                                            class="bg-yellow-600 text-white px-3 py-1 rounded text-sm hover:bg-yellow-700">
+                                            Demander
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg shadow">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-medium text-gray-900">Disponibilités</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-4">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Lundi 20 Nov</p>
+                                            <p class="text-sm text-gray-600">3 créneaux disponibles</p>
+                                        </div>
+                                        <button onclick="viewAvailability()"
+                                            class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                            Voir
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Mardi 21 Nov</p>
+                                            <p class="text-sm text-gray-600">5 créneaux disponibles</p>
+                                        </div>
+                                        <button onclick="viewAvailability()"
+                                            class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                            Voir
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Mercredi 22 Nov</p>
+                                            <p class="text-sm text-gray-600">2 créneaux disponibles</p>
+                                        </div>
+                                        <button onclick="viewAvailability()"
+                                            class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                            Voir
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="mt-6 pt-4 border-t border-gray-200">
+                                    <button onclick="manageAvailability()"
+                                        class="w-full bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors">
+                                        Gérer les disponibilités
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patients Section -->
+                <div id="patients-section" class="hidden fade-in">
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-2xl font-bold text-gray-800">Gestion des Patients</h2>
+                            <button onclick="openPatientModal()"
+                                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center">
+                                <i class="fas fa-plus mr-2"></i>
+                                Nouveau Patient
+                            </button>
+                        </div>
+                        <p class="text-gray-600 mt-2">Gérez le dossier de vos patients et leurs informations médicales
+                        </p>
+                    </div>
+
+                    <!-- Filtres et recherche -->
+                    <div class="bg-white rounded-lg shadow mb-6 p-4">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Recherche</label>
+                                <input type="text" id="patientSearch"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    placeholder="Nom, prénom, email...">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Statut</label>
+                                <select id="patientStatusFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Tous les statuts</option>
+                                    <option value="active">Actif</option>
+                                    <option value="inactive">Inactif</option>
+                                    <option value="completed">Terminé</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Spécialité</label>
+                                <select id="patientSpecialtyFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Toutes spécialités</option>
+                                    <option value="rhumatologie">Rhumatologie</option>
+                                    <option value="neuro-adulte">Neuro Adulte</option>
+                                    <option value="neuro-enfant">Neuro Enfant</option>
+                                    <option value="cardio-respiratoire">Cardio-Respiratoire</option>
+                                    <option value="perineale">Périnéale</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date d'inscription</label>
+                                <input type="date" id="patientDateFilter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                        <div class="flex justify-end mt-4">
+                            <button onclick="applyPatientFilters()"
+                                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors mr-2">
+                                Appliquer
+                            </button>
+                            <button onclick="resetPatientFilters()"
+                                class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors">
+                                Réinitialiser
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Statistiques patients -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                                    <i class="fas fa-users text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Patients totaux</p>
+                                    <p class="text-2xl font-semibold text-gray-900">127</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-green-100 text-green-600">
+                                    <i class="fas fa-user-check text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Patients actifs</p>
+                                    <p class="text-2xl font-semibold text-gray-900">89</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
+                                    <i class="fas fa-calendar-plus text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Nouveaux ce mois</p>
+                                    <p class="text-2xl font-semibold text-gray-900">12</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                                    <i class="fas fa-stethoscope text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">En traitement</p>
+                                    <p class="text-2xl font-semibold text-gray-900">67</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tableau des patients -->
+                    <div class="bg-white rounded-lg shadow">
+                        <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                            <h3 class="text-lg font-medium text-gray-900">Liste des Patients</h3>
+                            <div class="flex space-x-2">
+                                <button onclick="exportPatients()"
+                                    class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors flex items-center">
+                                    <i class="fas fa-file-export mr-2"></i>
+                                    Exporter
+                                </button>
+                                <button onclick="refreshPatients()"
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center">
+                                    <i class="fas fa-sync-alt mr-2"></i>
+                                    Actualiser
+                                </button>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead>
+                                        <tr>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                <input type="checkbox"
+                                                    class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                            </th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Patient</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Contact</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Spécialité</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Statut</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Dernière visite</th>
+                                            <th
+                                                class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr class="hover:bg-gray-50 transition-colors">
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <input type="checkbox"
+                                                    class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="flex-shrink-0 h-10 w-10">
+                                                        <div
+                                                            class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-medium">
+                                                            JM
+                                                        </div>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-gray-900">Jean Martin</div>
+                                                        <div class="text-sm text-gray-500">45 ans • Homme</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-gray-900">jean.martin@email.com</div>
+                                                <div class="text-sm text-gray-500">06 12 34 56 78</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded-full">Rhumatologie</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">Actif</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">15/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <div class="flex space-x-2">
+                                                    <button onclick="viewPatient(1)"
+                                                        class="text-blue-600 hover:text-blue-900"
+                                                        title="Voir le dossier">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button onclick="editPatient(1)"
+                                                        class="text-gray-600 hover:text-gray-900" title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button onclick="patientAppointments(1)"
+                                                        class="text-purple-600 hover:text-purple-900"
+                                                        title="Rendez-vous">
+                                                        <i class="fas fa-calendar-alt"></i>
+                                                    </button>
+                                                    <button onclick="patientDocuments(1)"
+                                                        class="text-green-600 hover:text-green-900" title="Documents">
+                                                        <i class="fas fa-folder"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50 transition-colors">
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <input type="checkbox"
+                                                    class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="flex-shrink-0 h-10 w-10">
+                                                        <div
+                                                            class="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-medium">
+                                                            SL
+                                                        </div>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-gray-900">Sophie Leroy
+                                                        </div>
+                                                        <div class="text-sm text-gray-500">38 ans • Femme</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-gray-900">sophie.leroy@email.com</div>
+                                                <div class="text-sm text-gray-500">06 23 45 67 89</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-purple-100 text-purple-800 text-xs font-medium rounded-full">Neuro
+                                                    Adulte</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">Actif</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">14/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <div class="flex space-x-2">
+                                                    <button onclick="viewPatient(2)"
+                                                        class="text-blue-600 hover:text-blue-900"
+                                                        title="Voir le dossier">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button onclick="editPatient(2)"
+                                                        class="text-gray-600 hover:text-gray-900" title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button onclick="patientAppointments(2)"
+                                                        class="text-purple-600 hover:text-purple-900"
+                                                        title="Rendez-vous">
+                                                        <i class="fas fa-calendar-alt"></i>
+                                                    </button>
+                                                    <button onclick="patientDocuments(2)"
+                                                        class="text-green-600 hover:text-green-900" title="Documents">
+                                                        <i class="fas fa-folder"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50 transition-colors">
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <input type="checkbox"
+                                                    class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="flex-shrink-0 h-10 w-10">
+                                                        <div
+                                                            class="h-10 w-10 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600 font-medium">
+                                                            PD
+                                                        </div>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-gray-900">Pierre Dubois
+                                                        </div>
+                                                        <div class="text-sm text-gray-500">62 ans • Homme</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-gray-900">pierre.dubois@email.com</div>
+                                                <div class="text-sm text-gray-500">06 34 56 78 90</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-red-100 text-red-800 text-xs font-medium rounded-full">Cardio-Respiratoire</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">En
+                                                    traitement</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">16/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <div class="flex space-x-2">
+                                                    <button onclick="viewPatient(3)"
+                                                        class="text-blue-600 hover:text-blue-900"
+                                                        title="Voir le dossier">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button onclick="editPatient(3)"
+                                                        class="text-gray-600 hover:text-gray-900" title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button onclick="patientAppointments(3)"
+                                                        class="text-purple-600 hover:text-purple-900"
+                                                        title="Rendez-vous">
+                                                        <i class="fas fa-calendar-alt"></i>
+                                                    </button>
+                                                    <button onclick="patientDocuments(3)"
+                                                        class="text-green-600 hover:text-green-900" title="Documents">
+                                                        <i class="fas fa-folder"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50 transition-colors">
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <input type="checkbox"
+                                                    class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="flex-shrink-0 h-10 w-10">
+                                                        <div
+                                                            class="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-medium">
+                                                            MR
+                                                        </div>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-gray-900">Marie Rousseau
+                                                        </div>
+                                                        <div class="text-sm text-gray-500">29 ans • Femme</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-gray-900">marie.rousseau@email.com</div>
+                                                <div class="text-sm text-gray-500">06 45 67 89 01</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-pink-100 text-pink-800 text-xs font-medium rounded-full">Périnéale</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span
+                                                    class="px-2 py-1 bg-gray-100 text-gray-800 text-xs font-medium rounded-full">Terminé</span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">10/11/2023
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <div class="flex space-x-2">
+                                                    <button onclick="viewPatient(4)"
+                                                        class="text-blue-600 hover:text-blue-900"
+                                                        title="Voir le dossier">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button onclick="editPatient(4)"
+                                                        class="text-gray-600 hover:text-gray-900" title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button onclick="patientAppointments(4)"
+                                                        class="text-purple-600 hover:text-purple-900"
+                                                        title="Rendez-vous">
+                                                        <i class="fas fa-calendar-alt"></i>
+                                                    </button>
+                                                    <button onclick="patientDocuments(4)"
+                                                        class="text-green-600 hover:text-green-900" title="Documents">
+                                                        <i class="fas fa-folder"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Pagination -->
+                            <div class="mt-6 flex items-center justify-between">
+                                <div class="text-sm text-gray-700">
+                                    Affichage de <span class="font-medium">1</span> à <span class="font-medium">4</span>
+                                    sur <span class="font-medium">127</span> patients
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button
+                                        class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                                        Précédent
+                                    </button>
+                                    <button
+                                        class="px-3 py-1 border border-blue-500 bg-blue-50 text-blue-600 rounded-md text-sm font-medium">
+                                        1
+                                    </button>
+                                    <button
+                                        class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                                        2
+                                    </button>
+                                    <button
+                                        class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                                        3
+                                    </button>
+                                    <button
+                                        class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                                        Suivant
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vue rapide des patients récents -->
+                    <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-lg shadow">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-medium text-gray-900">Patients Récents</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-4">
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <div class="flex items-center">
+                                            <div
+                                                class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 text-sm font-medium mr-3">
+                                                TM
+                                            </div>
+                                            <div>
+                                                <p class="font-medium text-gray-900">Thomas Moreau</p>
+                                                <p class="text-sm text-gray-600">Nouveau • Rhumatologie</p>
+                                            </div>
+                                        </div>
+                                        <span class="text-sm font-medium text-blue-600">Aujourd'hui</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <div class="flex items-center">
+                                            <div
+                                                class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center text-green-600 text-sm font-medium mr-3">
+                                                CD
+                                            </div>
+                                            <div>
+                                                <p class="font-medium text-gray-900">Claire Dupont</p>
+                                                <p class="text-sm text-gray-600">Nouveau • Neuro Adulte</p>
+                                            </div>
+                                        </div>
+                                        <span class="text-sm font-medium text-green-600">Hier</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <div class="flex items-center">
+                                            <div
+                                                class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 text-sm font-medium mr-3">
+                                                LB
+                                            </div>
+                                            <div>
+                                                <p class="font-medium text-gray-900">Lucie Bernard</p>
+                                                <p class="text-sm text-gray-600">Nouveau • Périnéale</p>
+                                            </div>
+                                        </div>
+                                        <span class="text-sm font-medium text-purple-600">15 Nov</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg shadow">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-medium text-gray-900">Prochains Rappels</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-4">
+                                    <div
+                                        class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg border-l-4 border-yellow-400">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Bilan à compléter</p>
+                                            <p class="text-sm text-gray-600">Jean Martin - Évaluation à finaliser</p>
+                                        </div>
+                                        <span class="text-sm font-medium text-yellow-600">Demain</span>
+                                    </div>
+                                    <div
+                                        class="flex items-center justify-between p-3 bg-blue-50 rounded-lg border-l-4 border-blue-400">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Appel de suivi</p>
+                                            <p class="text-sm text-gray-600">Sophie Leroy - Contacter pour progression
+                                            </p>
+                                        </div>
+                                        <span class="text-sm font-medium text-blue-600">18 Nov</span>
+                                    </div>
+                                    <div
+                                        class="flex items-center justify-between p-3 bg-green-50 rounded-lg border-l-4 border-green-400">
+                                        <div>
+                                            <p class="font-medium text-gray-900">Rapport médical</p>
+                                            <p class="text-sm text-gray-600">Pierre Dubois - Bilan à envoyer au médecin
+                                            </p>
+                                        </div>
+                                        <span class="text-sm font-medium text-green-600">20 Nov</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Other sections (placeholder) -->
+                <div id="appointments-section" class="hidden fade-in">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Gestion des Rendez-vous</h3>
+                        <p class="text-gray-600">Section en cours de développement...</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function () {
+            // Set current date for evaluation
+            document.getElementById('evaluationDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('closureDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('signatureDate').textContent = new Date().toLocaleDateString('fr-FR');
+
+            // Setup file upload handlers
+            setupFileUploads();
+
+            // Initialize charts
+            initializeCharts();
+
+            // Setup report period change listener
+            document.getElementById('reportPeriod').addEventListener('change', function () {
+                const customRange = document.getElementById('customDateRange');
+                if (this.value === 'custom') {
+                    customRange.classList.remove('hidden');
+                } else {
+                    customRange.classList.add('hidden');
+                }
+            });
+        });
+
+        // Navigation functions
+        function showSection(sectionName) {
+            // Hide all sections
+            const sections = document.querySelectorAll('[id$="-section"]');
+            sections.forEach(section => {
+                section.classList.add('hidden');
+            });
+
+            // Show selected section
+            const targetSection = document.getElementById(sectionName + '-section');
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('fade-in');
+            }
+
+            // Update page title
+            const titles = {
+                'dashboard': 'Tableau de bord',
+                'patients': 'Gestion des Patients',
+                'appointments': 'Gestion des Rendez-vous',
+                'evaluation': 'Évaluation Clinique',
+                'diagnostic': 'Diagnostic Clinique',
+                'cat': 'Conduite à Tenir (CAT)',
+                'final-assessment': 'Bilan de Fin de Traitement',
+                'sessions': 'Gestion des Séances',
+                'followup': 'Suivi et Progression',
+                'billing': 'Facturation',
+                'reports': 'Rapports et Analyses'
+            };
+
+            document.getElementById('pageTitle').textContent = titles[sectionName] || 'Care Connect';
+
+            // If showing follow-up section, update charts
+            if (sectionName === 'followup') {
+                updatePatientCharts();
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('w-64');
+            sidebar.classList.toggle('w-16');
+        }
+
+        function toggleTreatmentMenu() {
+            const submenu = document.getElementById('treatmentSubmenu');
+            const arrow = document.getElementById('treatmentArrow');
+
+            submenu.classList.toggle('hidden');
+            arrow.classList.toggle('rotate-180');
+        }
+
+        // Chart initialization
+        function initializeCharts() {
+            // Pain Chart
+            const painCtx = document.getElementById('painChart').getContext('2d');
+            window.painChart = new Chart(painCtx, {
+                type: 'line',
+                data: {
+                    labels: ['01/11', '08/11', '15/11'],
+                    datasets: [{
+                        label: 'Douleur (EVA 0-10)',
+                        data: [7, 5, 4],
+                        borderColor: '#e53e3e',
+                        backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            title: {
+                                display: true,
+                                text: 'Niveau de douleur'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Mobility Chart
+            const mobilityCtx = document.getElementById('mobilityChart').getContext('2d');
+            window.mobilityChart = new Chart(mobilityCtx, {
+                type: 'line',
+                data: {
+                    labels: ['01/11', '08/11', '15/11'],
+                    datasets: [{
+                        label: 'Mobilité (%)',
+                        data: [50, 65, 75],
+                        borderColor: '#3182ce',
+                        backgroundColor: 'rgba(49, 130, 206, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Pourcentage de mobilité'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Function Chart
+            const functionCtx = document.getElementById('functionChart').getContext('2d');
+            window.functionChart = new Chart(functionCtx, {
+                type: 'line',
+                data: {
+                    labels: ['01/11', '08/11', '15/11'],
+                    datasets: [{
+                        label: 'Fonction (%)',
+                        data: [45, 60, 70],
+                        borderColor: '#38a169',
+                        backgroundColor: 'rgba(56, 161, 105, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Pourcentage de fonction'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Strength Chart
+            const strengthCtx = document.getElementById('strengthChart').getContext('2d');
+            window.strengthChart = new Chart(strengthCtx, {
+                type: 'line',
+                data: {
+                    labels: ['01/11', '08/11', '15/11'],
+                    datasets: [{
+                        label: 'Force (%)',
+                        data: [40, 55, 65],
+                        borderColor: '#d69e2e',
+                        backgroundColor: 'rgba(214, 158, 46, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Pourcentage de force'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Revenue Chart
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            window.revenueChart = new Chart(revenueCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Juil', 'Août', 'Sep', 'Oct', 'Nov'],
+                    datasets: [{
+                        label: 'Revenus (€)',
+                        data: [3200, 3500, 3800, 4200, 4500],
+                        backgroundColor: '#48bb78'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Revenus (€)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Activity Chart
+            const activityCtx = document.getElementById('activityChart').getContext('2d');
+            window.activityChart = new Chart(activityCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'],
+                    datasets: [{
+                        label: 'Séances',
+                        data: [12, 15, 14, 18, 16, 8],
+                        backgroundColor: '#4299e1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Nombre de séances'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Specialty Chart
+            const specialtyCtx = document.getElementById('specialtyChart').getContext('2d');
+            window.specialtyChart = new Chart(specialtyCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Rhumatologie', 'Neuro Adulte', 'Cardio-Respiratoire', 'Périnéale', 'Autres'],
+                    datasets: [{
+                        data: [35, 25, 20, 15, 5],
+                        backgroundColor: [
+                            '#4299e1',
+                            '#48bb78',
+                            '#ed8936',
+                            '#9f7aea',
+                            '#e53e3e'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // Update patient charts based on selection
+        function updatePatientCharts() {
+            const patient = document.getElementById('patientSelect').value;
+            const period = parseInt(document.getElementById('periodSelect').value);
+            const indicator = document.getElementById('indicatorSelect').value;
+
+            // In a real app, this would fetch data from an API
+            // For demo purposes, we'll just update with sample data
+            const sampleData = {
+                'jean-martin': {
+                    pain: [7, 5, 4],
+                    mobility: [50, 65, 75],
+                    function: [45, 60, 70],
+                    strength: [40, 55, 65]
+                },
+                'sophie-leroy': {
+                    pain: [8, 6, 5],
+                    mobility: [40, 55, 65],
+                    function: [35, 50, 60],
+                    strength: [30, 45, 55]
+                },
+                'pierre-dubois': {
+                    pain: [6, 4, 3],
+                    mobility: [60, 75, 85],
+                    function: [55, 70, 80],
+                    strength: [50, 65, 75]
+                },
+                'marie-rousseau': {
+                    pain: [9, 7, 6],
+                    mobility: [30, 45, 55],
+                    function: [25, 40, 50],
+                    strength: [20, 35, 45]
+                }
+            };
+
+            const data = sampleData[patient] || sampleData['jean-martin'];
+
+            // Update charts with new data
+            window.painChart.data.datasets[0].data = data.pain;
+            window.mobilityChart.data.datasets[0].data = data.mobility;
+            window.functionChart.data.datasets[0].data = data.function;
+            window.strengthChart.data.datasets[0].data = data.strength;
+
+            window.painChart.update();
+            window.mobilityChart.update();
+            window.functionChart.update();
+            window.strengthChart.update();
+        }
+
+        // Session management functions
+        function openSessionModal() {
+            showNotification('Ouvrir le formulaire de nouvelle séance', 'info');
+        }
+
+        function viewSessionDetails(sessionId) {
+            showNotification(`Voir les détails de la séance #${sessionId}`, 'info');
+        }
+
+        function editSession(sessionId) {
+            showNotification(`Modifier la séance #${sessionId}`, 'info');
+        }
+
+        function applySessionFilters() {
+            showNotification('Filtres de séances appliqués', 'success');
+        }
+
+        function resetSessionFilters() {
+            document.getElementById('patientFilter').value = '';
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('startDateFilter').value = '';
+            document.getElementById('endDateFilter').value = '';
+            showNotification('Filtres de séances réinitialisés', 'success');
+        }
+
+        // Billing functions
+        function createNewInvoice() {
+            showNotification('Créer une nouvelle facture', 'info');
+        }
+
+        function viewInvoice(invoiceId) {
+            showNotification(`Voir la facture #${invoiceId}`, 'info');
+        }
+
+        function editInvoice(invoiceId) {
+            showNotification(`Modifier la facture #${invoiceId}`, 'info');
+        }
+
+        function downloadInvoice(invoiceId) {
+            showNotification(`Télécharger la facture #${invoiceId}`, 'success');
+        }
+
+        function applyBillingFilters() {
+            showNotification('Filtres de facturation appliqués', 'success');
+        }
+
+        function resetBillingFilters() {
+            document.getElementById('billingStatusFilter').value = '';
+            document.getElementById('billingStartDateFilter').value = '';
+            document.getElementById('billingEndDateFilter').value = '';
+            document.getElementById('billingPatientFilter').value = '';
+            showNotification('Filtres de facturation réinitialisés', 'success');
+        }
+
+        // Follow-up functions
+        function exportProgressReport() {
+            showNotification('Rapport de progression exporté', 'success');
+        }
+
+        function addProgressMeasurement() {
+            showNotification('Ajouter une nouvelle mesure de progression', 'info');
+        }
+
+        // Report functions
+        function generateReport(type) {
+            document.getElementById('reportType').value = type;
+            showNotification(`Préparation du rapport ${type}`, 'info');
+        }
+
+        function generateSelectedReport() {
+            const type = document.getElementById('reportType').value;
+            const period = document.getElementById('reportPeriod').value;
+            const format = document.getElementById('reportFormat').value;
+
+            showNotification(`Génération du rapport ${type} au format ${format} pour ${period}`, 'success');
+        }
+
+        function downloadReport(reportId) {
+            showNotification(`Télécharger le rapport #${reportId}`, 'success');
+        }
+
+        function viewReport(reportId) {
+            showNotification(`Voir le rapport #${reportId}`, 'info');
+        }
+
+        // Existing functions from original code
+        function saveEvaluation() {
+            showNotification('Évaluation sauvegardée avec succès!', 'success');
+        }
+
+        function proceedToDiagnostic() {
+            updateProgressStep(2);
+            showSection('diagnostic');
+        }
+
+        function proceedToCAT() {
+            updateProgressStep(3);
+            showSection('cat');
+        }
+
+        function proceedToFinalAssessment() {
+            updateProgressStep(4);
+            showSection('final-assessment');
+        }
+
+        function updateProgressStep(step) {
+            const steps = document.querySelectorAll('.progress-step');
+            steps.forEach((stepEl, index) => {
+                stepEl.classList.remove('active', 'completed');
+                if (index + 1 < step) {
+                    stepEl.classList.add('completed');
+                } else if (index + 1 === step) {
+                    stepEl.classList.add('active');
+                }
+            });
+        }
+
+        let objectiveCount = 3;
+
+        function addObjectiveBlock() {
+            if (objectiveCount >= 6) {
+                showNotification('Maximum 6 objectifs autorisés', 'warning');
+                return;
+            }
+
+            objectiveCount++;
+            const container = document.getElementById('objectivesContainer').querySelector('.space-y-4');
+
+            const newBlock = document.createElement('div');
+            newBlock.className = 'objective-block border border-gray-200 rounded-lg p-4';
+            newBlock.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Objectif spécifique ${objectiveCount}</label>
+                        <textarea rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Objectif spécifique ${objectiveCount}..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Traitement ${objectiveCount}</label>
+                        <textarea rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Traitement correspondant..."></textarea>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(newBlock);
+            showNotification(`Objectif ${objectiveCount} ajouté`, 'success');
+        }
+
+        function removeObjectiveBlock() {
+            if (objectiveCount <= 1) {
+                showNotification('Au moins un objectif est requis', 'warning');
+                return;
+            }
+
+            const container = document.getElementById('objectivesContainer').querySelector('.space-y-4');
+            const blocks = container.querySelectorAll('.objective-block');
+
+            if (blocks.length > 0) {
+                blocks[blocks.length - 1].remove();
+                objectiveCount--;
+                showNotification(`Objectif ${objectiveCount + 1} supprimé`, 'success');
+            }
+        }
+
+        function setupFileUploads() {
+            const fileUploads = document.querySelectorAll('.file-upload');
+
+            fileUploads.forEach(upload => {
+                const input = upload.querySelector('input[type="file"]');
+
+                upload.addEventListener('click', () => {
+                    input.click();
+                });
+
+                upload.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    upload.classList.add('border-blue-400', 'bg-blue-50');
+                });
+
+                upload.addEventListener('dragleave', () => {
+                    upload.classList.remove('border-blue-400', 'bg-blue-50');
+                });
+
+                upload.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    upload.classList.remove('border-blue-400', 'bg-blue-50');
+
+                    const files = e.dataTransfer.files;
+                    handleFileUpload(files, upload);
+                });
+
+                input.addEventListener('change', (e) => {
+                    handleFileUpload(e.target.files, upload);
+                });
+            });
+        }
+
+        function handleFileUpload(files, uploadElement) {
+            if (files.length > 0) {
+                const fileNames = Array.from(files).map(file => file.name).join(', ');
+                uploadElement.innerHTML = `
+                    <i class="fas fa-check-circle text-3xl text-green-500 mb-2"></i>
+                    <p class="text-sm text-green-600 font-medium">Fichier(s) téléversé(s)</p>
+                    <p class="text-xs text-gray-600 mt-1">${fileNames}</p>
+                `;
+                showNotification('Fichier(s) téléversé(s) avec succès', 'success');
+            }
+        }
+
+        function exportPatientFile() {
+            showNotification('Génération du PDF en cours...', 'info');
+
+            setTimeout(() => {
+                showNotification('Dossier patient exporté avec succès!', 'success');
+            }, 2000);
+        }
+
+        function completeTreatment() {
+            const globalResult = document.getElementById('globalResult').value;
+            const therapeuticConclusion = document.getElementById('therapeuticConclusion').value;
+
+            if (!globalResult || !therapeuticConclusion) {
+                showNotification('Veuillez remplir tous les champs obligatoires', 'error');
+                return;
+            }
+
+            showNotification('Traitement finalisé avec succès!', 'success');
+
+            setTimeout(() => {
+                showSection('dashboard');
+                updateProgressStep(1);
+            }, 2000);
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg text-white transition-all duration-300 transform translate-x-full`;
+
+            const colors = {
+                'success': 'bg-green-500',
+                'error': 'bg-red-500',
+                'warning': 'bg-yellow-500',
+                'info': 'bg-blue-500'
+            };
+
+            notification.classList.add(colors[type]);
+            notification.innerHTML = `
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'times' : type === 'warning' ? 'exclamation' : 'info'}-circle"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        document.getElementById('startDate')?.addEventListener('change', calculateEndDate);
+        document.getElementById('sessionCount')?.addEventListener('change', calculateEndDate);
+
+        function calculateEndDate() {
+            const startDate = document.getElementById('startDate').value;
+            const sessionCount = document.getElementById('sessionCount').value;
+
+            if (startDate && sessionCount) {
+                const start = new Date(startDate);
+                const weeksNeeded = Math.ceil(sessionCount / 2);
+                const endDate = new Date(start.getTime() + (weeksNeeded * 7 * 24 * 60 * 60 * 1000));
+
+                document.getElementById('endDate').value = endDate.toISOString().split('T')[0];
+            }
+        }
+
+        // Patient management functions
+        function openPatientModal() {
+            showNotification('Ouvrir le formulaire de nouveau patient', 'info');
+        }
+
+        function viewPatient(patientId) {
+            showNotification(`Voir le dossier du patient #${patientId}`, 'info');
+        }
+
+        function editPatient(patientId) {
+            showNotification(`Modifier le patient #${patientId}`, 'info');
+        }
+
+        function patientAppointments(patientId) {
+            showNotification(`Voir les rendez-vous du patient #${patientId}`, 'info');
+        }
+
+        function patientDocuments(patientId) {
+            showNotification(`Voir les documents du patient #${patientId}`, 'info');
+        }
+
+        function applyPatientFilters() {
+            showNotification('Filtres patients appliqués', 'success');
+        }
+
+        function resetPatientFilters() {
+            document.getElementById('patientSearch').value = '';
+            document.getElementById('patientStatusFilter').value = '';
+            document.getElementById('patientSpecialtyFilter').value = '';
+            document.getElementById('patientDateFilter').value = '';
+            showNotification('Filtres patients réinitialisés', 'success');
+        }
+
+        function exportPatients() {
+            showNotification('Export des patients en cours...', 'info');
+            setTimeout(() => {
+                showNotification('Liste des patients exportée avec succès!', 'success');
+            }, 1500);
+        }
+
+        function refreshPatients() {
+            showNotification('Liste des patients actualisée', 'success');
+        }
+
+        // Appointment management functions
+        function openAppointmentModal() {
+            showNotification('Ouvrir le formulaire de nouveau rendez-vous', 'info');
+        }
+
+        function viewAppointment(appointmentId) {
+            showNotification(`Voir les détails du rendez-vous #${appointmentId}`, 'info');
+        }
+
+        function editAppointment(appointmentId) {
+            showNotification(`Modifier le rendez-vous #${appointmentId}`, 'info');
+        }
+
+        function confirmAppointment(appointmentId) {
+            showNotification(`Rendez-vous #${appointmentId} confirmé`, 'success');
+        }
+
+        function cancelAppointment(appointmentId) {
+            if (confirm('Êtes-vous sûr de vouloir annuler ce rendez-vous ?')) {
+                showNotification(`Rendez-vous #${appointmentId} annulé`, 'success');
+            }
+        }
+
+        function sendReminder(reminderId) {
+            showNotification(`Rappel envoyé pour le rendez-vous #${reminderId}`, 'success');
+        }
+
+        function viewAvailability() {
+            showNotification('Voir les disponibilités', 'info');
+        }
+
+        function manageAvailability() {
+            showNotification('Gérer les plages de disponibilités', 'info');
+        }
+    </script>
+</body>
+
+</html>
